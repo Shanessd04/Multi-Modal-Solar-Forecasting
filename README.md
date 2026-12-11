@@ -23,9 +23,40 @@ The aim is to help people explore solar-resource potential for a location before
 
 The diagram separates the notebook's offline training workflow from the two runtime paths in the Streamlit app.
 
-![Application and model workflow](docs/architecture.md)
+```mermaid
+flowchart TD
+    U["User"] --> UI["Streamlit home page"]
+    UI --> CHOICE{"Choose input path"}
 
-GitHub renders the Mermaid diagram in [the architecture document](docs/architecture.md).
+    subgraph IMAGE["Image-based path"]
+      IMG["Upload JPG / PNG / JPEG satellite image"] --> PRE["Decode image, convert to grayscale"]
+      PRE --> RESIZE["Resize to 64 × 64 and scale pixels to 0–1"]
+      RESIZE --> LOAD["Load saved TensorFlow / Keras CNN"]
+      LOAD --> INF["CNN regression inference"]
+      INF --> IMGOUT["Display scalar output in kWh/m²"]
+    end
+
+    subgraph LOCATION["Coordinate-based path"]
+      MAP["Select a point on the Folium map"] --> COORD["Read latitude and longitude"]
+      COORD --> MOCK["Generate random demo value (3–6)"]
+      MOCK --> INSIGHT["Show demo suitability message and synthetic charts"]
+    end
+
+    CHOICE --> IMG
+    CHOICE --> MAP
+    IMGOUT --> UIRESULT["Streamlit displays the result"]
+    INSIGHT --> UIRESULT
+
+    subgraph OFFLINE["Separate notebook workflow (not run by the dashboard)"]
+      TIF["Global Solar Atlas PVOUT GeoTIFF"] --> RASTER["Read raster and extract 64 × 64 patches"]
+      RASTER --> TARGET["Set each patch target to its own mean pixel value"]
+      TARGET --> TRAIN["Train CNN regressor in notebook"]
+      TRAIN --> ARTIFACT["Save model as solar_forecasting_model.h5"]
+    end
+    ARTIFACT -. "Expected local model file" .-> LOAD
+```
+
+A standalone copy is also available in [docs/architecture.md](docs/architecture.md).
 
 ## Notebook workflow
 
